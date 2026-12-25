@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ang Xin Yu — Interactive Portfolio</title>
+  <!-- Load Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#f4f2ee',
+            ink: '#1b1918',
+            burgundy: '#5d2449',
+            blush: '#f6b8c8',
+            taupe: '#c8c2b6',
+            'taupe-hover': '#b5ae9f',
+            muted: '#dedad2',
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            editorial: ['Playfair Display', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #f4f2ee;
+      --ink: #1b1918;
+      --accent: #5d2449;
+      --pink-pill: #f6b8c8;
+      --card: #ffffff;
+      --muted: #dedad2;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-editorial {
+      font-family: Georgia, 'Playfair Display', serif;
+    }
+
+    /* Glassmorphic Sticky Header */
+    .glass-nav {
+      background: transparent;
+      border-bottom: none;
+    }
+
+    .nav-pill-shell {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(93, 36, 73, 0.12);
+      box-shadow: 0 10px 30px rgba(27, 25, 24, 0.06);
+      overflow: visible;
+    }
+
+    /* Page Transition */
+    .page-view {
+      animation: pageFadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes pageFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero Staggered Entrance Animations */
+    @keyframes heroPopUp {
+      0% { opacity: 0; transform: translateY(22px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .hero-enter {
+      opacity: 0;
+      animation: heroPopUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .hero-delay-1 { animation-delay: 0.08s; }
+    .hero-delay-2 { animation-delay: 0.18s; }
+    .hero-delay-3 { animation-delay: 0.28s; }
+    .hero-delay-4 { animation-delay: 0.38s; }
+    .hero-delay-5 { animation-delay: 0.48s; }
+
+    /* Active nav pill indicator */
+    .nav-link {
+      border-radius: 9999px;
+      padding: 0.4rem 0.75rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-link:hover {
+      background-color: rgba(246, 184, 200, 0.28);
+      color: var(--accent);
+    }
+    .nav-link.active {
+      background-color: #f6e8ee;
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 2px 10px rgba(93, 36, 73, 0.1);
+    }
+
+    /* Workshop Dropdown */
+    .dropdown-menu {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .dropdown-wrapper:hover .dropdown-menu,
+    .dropdown-wrapper.open .dropdown-menu {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* 3D Canvas Stage */
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active { cursor: grabbing; }
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      background: var(--accent);
+      color: #fff;
+      opacity: 0;
+      transform: translateY(10px) scale(0.92);
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      box-shadow: 0 12px 28px rgba(93, 36, 73, 0.25);
+    }
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -7px;
+      left: 24px;
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      border-radius: 2px;
+    }
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Polaroid Cards */
+    .polaroid {
+      background: var(--card);
+      box-shadow: 0 14px 32px rgba(27, 25, 24, 0.11);
+      border: 1px solid rgba(27, 25, 24, 0.06);
+      opacity: 0;
+      transform: translateY(26px) scale(0.72) rotate(var(--rot, 0deg));
+      pointer-events: none;
+      transition:
+        opacity 0.6s ease,
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.3s ease;
+    }
+    .polaroid.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(var(--rot, 0deg));
+      pointer-events: auto;
+    }
+    .polaroid.visible:hover {
+      z-index: 30;
+      transform: translateY(-10px) scale(1.06) rotate(0deg);
+      box-shadow: 0 24px 48px rgba(27, 25, 24, 0.18);
+    }
+
+    .hero-glow {
+      background: radial-gradient(circle at 50% 62%, rgba(246, 184, 200, 0.28) 0%, rgba(244, 242, 238, 0) 62%);
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-hint {
+      animation: gentleFloat 3s ease-in-out infinite;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background: rgba(27, 25, 24, 0.55);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="antialiased flex flex-col min-h-screen selection:bg-[#f6b8c8] selection:text-[#5d2449]">
+
+  <!-- ==================== STICKY GLASSMORPHIC HEADER ==================== -->
+  <header class="glass-nav sticky top-0 z-50 w-full px-3 sm:px-6 pt-3 pb-1">
+    <div class="nav-pill-shell max-w-6xl mx-auto rounded-3xl lg:rounded-full px-4 sm:px-6 py-2.5 lg:py-0 lg:min-h-16 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <!-- Brand Logo -->
+      <button onclick="navigateTo('home')" class="flex items-center gap-2 font-editorial font-bold tracking-[0.06em] text-base sm:text-lg text-ink hover:text-burgundy transition-colors whitespace-nowrap shrink-0">
+        <span class="w-7 h-7 rounded-full bg-blush/70 text-burgundy flex items-center justify-center text-xs shadow-sm">✦</span>
+        <span>Ang Xin Yu</span>
+      </button>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden lg:flex flex-wrap items-center justify-center gap-0.5 xl:gap-1 text-[12px] xl:text-[13px] font-medium text-ink/75 flex-1">
+        <button onclick="navigateTo('home')" data-nav="home" class="nav-link inline-flex items-center gap-1.5 active">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          Home
+        </button>
+        <button onclick="navigateTo('about')" data-nav="about" class="nav-link inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          About
+        </button>
+        <button onclick="navigateTo('education')" data-nav="education" class="nav-link inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 20.055a12.083 12.083 0 01-6.16-9.477L12 14z"/></svg>
+          Education &amp; Experience
+        </button>
+        <button onclick="navigateTo('projects')" data-nav="projects" class="nav-link inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          Projects
+        </button>
+
+        <!-- Workshop Dropdown -->
+        <div class="dropdown-wrapper relative" id="workshop-dropdown-wrapper">
+          <button
+            onclick="handleWorkshopNavClick(event)"
+            data-nav="workshop"
+            class="nav-link inline-flex items-center gap-1"
+          >
+            <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+            Workshop
+            <svg class="w-3.5 h-3.5 mt-0.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="dropdown-menu absolute left-1/2 -translate-x-1/2 top-full pt-3 w-52 z-50">
+            <div class="bg-white rounded-2xl shadow-xl border border-ink/10 p-2 flex flex-col gap-0.5 text-left">
+              <button onclick="navigateTo('workshop')" class="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold text-burgundy hover:bg-blush/30 transition-colors">
+                Workshop Overview
+              </button>
+              <div class="my-1 border-t border-ink/10"></div>
+              <button onclick="navigateTo('merchandise')" class="w-full text-left px-3.5 py-2 rounded-xl text-xs font-medium text-ink/80 hover:bg-paper hover:text-burgundy transition-colors">
+                Merchandise &amp; Poster
+              </button>
+              <button onclick="navigateTo('bts')" class="w-full text-left px-3.5 py-2 rounded-xl text-xs font-medium text-ink/80 hover:bg-paper hover:text-burgundy transition-colors">
+                Behind The Scene
+              </button>
+              <button onclick="navigateTo('logbook')" class="w-full text-left px-3.5 py-2 rounded-xl text-xs font-medium text-ink/80 hover:bg-paper hover:text-burgundy transition-colors">
+                Logbook
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="navigateTo('contact')" data-nav="contact" class="nav-link inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          Contact
+        </button>
+      </nav>
+
+      <!-- Mobile Menu Toggle -->
+      <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-full bg-paper/90 border border-ink/10 text-ink hover:text-burgundy transition-colors" aria-label="Toggle Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <div id="mobile-menu" class="hidden lg:hidden mt-2 max-w-6xl mx-auto rounded-3xl border border-ink/10 bg-white/95 backdrop-blur-md shadow-xl px-4 py-3 space-y-1 text-sm font-medium">
+      <button onclick="navigateTo('home')" class="block w-full text-left px-3 py-2 rounded-xl hover:bg-paper">Home</button>
+      <button onclick="navigateTo('about')" class="block w-full text-left px-3 py-2 rounded-xl hover:bg-paper">About</button>
+      <button onclick="navigateTo('education')" class="block w-full text-left px-3 py-2 rounded-xl hover:bg-paper">Education &amp; Experience</button>
+      <button onclick="navigateTo('projects')" class="block w-full text-left px-3 py-2 rounded-xl hover:bg-paper">Projects</button>
+      <div class="px-3 py-1.5">
+        <button onclick="navigateTo('workshop')" class="block w-full text-left font-semibold text-burgundy py-1">Workshop</button>
+        <div class="pl-4 mt-1 space-y-1 border-l-2 border-blush text-xs text-ink/80">
+          <button onclick="navigateTo('merchandise')" class="block w-full text-left py-1.5 hover:text-burgundy">Merchandise &amp; Poster</button>
+          <button onclick="navigateTo('bts')" class="block w-full text-left py-1.5 hover:text-burgundy">Behind The Scene</button>
+          <button onclick="navigateTo('logbook')" class="block w-full text-left py-1.5 hover:text-burgundy">Logbook</button>
+        </div>
+      </div>
+      <button onclick="navigateTo('contact')" class="block w-full text-left px-3 py-2 rounded-xl hover:bg-paper">Contact</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN SPA CONTAINER ==================== -->
+  <div class="flex-grow">
+
+    <!-- ============================================================ -->
+    <!-- 1. HOME PAGE                                                 -->
+    <!-- ============================================================ -->
+    <main id="page-home" class="page-view hero-glow w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-16 text-center">
+      <div class="hero-enter hero-delay-1 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-blush/85 text-burgundy text-xs font-semibold tracking-[0.14em] mb-4 shadow-sm">
+        ✦ INTERACTIVE PLAYGROUND
+      </div>
+
+      <h1 class="hero-enter hero-delay-2 font-editorial text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[0.06em] text-burgundy mb-5">
+        ANG XIN YU
+      </h1>
+
+      <div class="hero-enter hero-delay-3 flex flex-wrap items-center justify-center gap-3 mb-5">
+        <span class="px-5 py-1.5 rounded-full border-[1.5px] border-burgundy bg-white text-burgundy text-xs sm:text-sm font-semibold shadow-sm">
+          Interactive Media
+        </span>
+      </div>
+
+      <p class="hero-enter hero-delay-4 max-w-xl mx-auto text-sm sm:text-base leading-relaxed text-[#4a4542] mb-2">
+        Computer Science (Interactive Media) student at UTeM crafting tactile digital experiences between visual storytelling and interactive 3D worlds. Drag my blind-box avatar below to rotate, or tap for a quick hello.
+      </p>
+
+      <!-- Compact Hero Stage -->
+      <section id="hero-stage" class="hero-enter hero-delay-5 relative w-full max-w-5xl mx-auto mt-2 sm:mt-4 min-h-[460px] sm:min-h-[530px] flex items-center justify-center">
+        <!-- Speech Bubble Tooltip -->
+        <div
+          id="speech-bubble"
+          class="speech-bubble absolute top-4 sm:top-6 left-1/2 md:left-[58%] -translate-x-1/2 md:translate-x-0 z-40 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium whitespace-nowrap"
+        >
+          Hi! I'm Ang Xin Yu ✨
+        </div>
+
+        <!-- 4 Tilted Polaroid Frames positioned AROUND the 3D Mascot -->
+        <article
+          onclick="navigateTo('projects')"
+          class="polaroid hero-polaroid hidden md:block absolute left-2 lg:left-6 top-6 z-10 w-40 lg:w-44 p-2.5 pb-4 rounded-md cursor-pointer text-left"
+          style="--rot: -7deg;"
+          data-delay="0"
+        >
+          <div class="w-full aspect-square rounded-sm overflow-hidden bg-[#1b1918]">
+            <img
+              src="https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=500&auto=format&fit=crop&q=80"
+              onerror="this.src='https://placehold.co/400x400/1b1918/f6b8c8?text=BITM3213+3D'"
+              alt="BITM3213 3D"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <p class="mt-2.5 font-editorial text-sm font-bold text-ink">BITM3213 3D</p>
+          <p class="text-[10px] text-[#4a4542]">Interactive World</p>
+        </article>
+
+        <article
+          onclick="navigateTo('projects')"
+          class="polaroid hero-polaroid hidden md:block absolute left-6 lg:left-14 bottom-8 z-10 w-40 lg:w-44 p-2.5 pb-4 rounded-md cursor-pointer text-left"
+          style="--rot: 5deg;"
+          data-delay="100"
+        >
+          <div class="w-full aspect-square rounded-sm overflow-hidden bg-[#3b2f4a]">
+            <img
+              src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80"
+              onerror="this.src='https://placehold.co/400x400/3b2f4a/f6b8c8?text=Pak+Pandir+AI'"
+              alt="Pak Pandir AI"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <p class="mt-2.5 font-editorial text-sm font-bold text-ink">Pak Pandir AI</p>
+          <p class="text-[10px] text-[#4a4542]">AI Animation Short</p>
+        </article>
+
+        <article
+          onclick="navigateTo('workshop')"
+          class="polaroid hero-polaroid hidden md:block absolute right-2 lg:right-6 top-8 z-10 w-40 lg:w-44 p-2.5 pb-4 rounded-md cursor-pointer text-left"
+          style="--rot: 6deg;"
+          data-delay="200"
+        >
+          <div class="w-full aspect-square rounded-sm overflow-hidden bg-[#5d2449]">
+            <img
+              src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=500&auto=format&fit=crop&q=80"
+              onerror="this.src='https://placehold.co/400x400/5d2449/ffffff?text=Selapis+Trailer'"
+              alt="Selapis Trailer"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <p class="mt-2.5 font-editorial text-sm font-bold text-ink">Selapis Trailer</p>
+          <p class="text-[10px] text-[#4a4542]">Workshop 2 Film</p>
+        </article>
+
+        <article
+          onclick="navigateTo('merchandise')"
+          class="polaroid hero-polaroid hidden md:block absolute right-6 lg:right-14 bottom-6 z-10 w-40 lg:w-44 p-2.5 pb-4 rounded-md cursor-pointer text-left"
+          style="--rot: -6deg;"
+          data-delay="300"
+        >
+          <div class="w-full aspect-square rounded-sm overflow-hidden bg-[#e9e4dc]">
+            <img
+              src="https://placehold.co/400x400/f4f2ee/5d2449?text=Merch+Mockup"
+              alt="Merch Mockup"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <p class="mt-2.5 font-editorial text-sm font-bold text-ink">Merch Mockup</p>
+          <p class="text-[10px] text-[#4a4542]">Shirt &amp; Poster Set</p>
+        </article>
+
+        <!-- 3D Mascot Canvas -->
+        <div class="relative z-20 w-[310px] h-[400px] sm:w-[400px] sm:h-[470px] mx-auto flex flex-col items-center justify-center">
+          <div id="canvas-container" class="w-full h-full"></div>
+          <div class="pointer-events-none w-40 h-5 rounded-full bg-ink/15 blur-md -mt-8"></div>
+          <div id="scroll-cue" class="float-hint mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-ink/10 text-[11px] font-medium text-[#4a4542] shadow-sm transition-opacity duration-300">
+            <span>↓</span> Scroll gently to reveal snapshots
+          </div>
+        </div>
+      </section>
+
+      <!-- Mobile-friendly Polaroid Strip -->
+      <section class="md:hidden grid grid-cols-2 gap-4 max-w-sm mx-auto mt-6 px-2">
+        <article onclick="navigateTo('projects')" class="polaroid hero-polaroid-mobile p-2 pb-3 rounded-md text-left" style="--rot: -2deg;">
+          <img src="https://placehold.co/400x400/1b1918/f6b8c8?text=BITM3213+3D" alt="BITM3213 3D" class="w-full aspect-square object-cover rounded-sm" />
+          <p class="mt-2 font-editorial text-xs font-bold text-ink">BITM3213 3D</p>
+        </article>
+        <article onclick="navigateTo('projects')" class="polaroid hero-polaroid-mobile p-2 pb-3 rounded-md text-left" style="--rot: 2deg;">
+          <img src="https://placehold.co/400x400/3b2f4a/f6b8c8?text=Pak+Pandir+AI" alt="Pak Pandir AI" class="w-full aspect-square object-cover rounded-sm" />
+          <p class="mt-2 font-editorial text-xs font-bold text-ink">Pak Pandir AI</p>
+        </article>
+        <article onclick="navigateTo('workshop')" class="polaroid hero-polaroid-mobile p-2 pb-3 rounded-md text-left" style="--rot: 2deg;">
+          <img src="https://placehold.co/400x400/5d2449/ffffff?text=Selapis+Trailer" alt="Selapis Trailer" class="w-full aspect-square object-cover rounded-sm" />
+          <p class="mt-2 font-editorial text-xs font-bold text-ink">Selapis Trailer</p>
+        </article>
+        <article onclick="navigateTo('merchandise')" class="polaroid hero-polaroid-mobile p-2 pb-3 rounded-md text-left" style="--rot: -2deg;">
+          <img src="https://placehold.co/400x400/f4f2ee/5d2449?text=Merch+Mockup" alt="Merch Mockup" class="w-full aspect-square object-cover rounded-sm" />
+          <p class="mt-2 font-editorial text-xs font-bold text-ink">Merch Mockup</p>
+        </article>
+      </section>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- 2. ABOUT PAGE                                                -->
+    <!-- ============================================================ -->
+    <section id="page-about" class="page-view hidden max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors mb-8 shadow-sm">
+        ← Back to Home
+      </button>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch">
+        <!-- Left: 5-Slide Image Carousel -->
+        <div class="md:col-span-5 flex flex-col items-center md:h-full">
+          <div class="relative w-full max-w-[420px] md:h-full flex flex-col bg-white rounded-3xl overflow-hidden shadow-xl border border-ink/10">
+            <div class="relative w-full aspect-[3/4] md:aspect-auto md:flex-1 md:min-h-[520px] overflow-hidden">
+              <img id="carousel-img-0" src="https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=800&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x750/f6b8c8/5d2449?text=Workspace+1'" alt="Laptop Workspace" class="carousel-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-500 opacity-100" />
+              <img id="carousel-img-1" src="https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=800&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x750/dedad2/1b1918?text=Creative+2'" alt="Creative Studio" class="carousel-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-500 opacity-0" />
+              <img id="carousel-img-2" src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x750/f6b8c8/5d2449?text=Design+3'" alt="Design Table" class="carousel-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-500 opacity-0" />
+              <img id="carousel-img-3" src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x750/dedad2/1b1918?text=Code+4'" alt="Coding Setup" class="carousel-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-500 opacity-0" />
+              <img id="carousel-img-4" src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x750/f6b8c8/5d2449?text=Media+5'" alt="Interactive Media" class="carousel-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-500 opacity-0" />
+
+              <!-- Carousel Controls -->
+              <button onclick="changeAboutSlide(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-ink shadow-md flex items-center justify-center font-bold transition-transform active:scale-95" aria-label="Previous Slide">
+                ‹
+              </button>
+              <button onclick="changeAboutSlide(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-ink shadow-md flex items-center justify-center font-bold transition-transform active:scale-95" aria-label="Next Slide">
+                ›
+              </button>
+
+              <!-- Slide Indicator Dots -->
+              <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5" id="carousel-dots">
+                <span class="w-2.5 h-2.5 rounded-full bg-white shadow"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-white/50"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-white/50"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-white/50"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-white/50"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Bio, Quick Facts, Resume -->
+        <div class="md:col-span-7 text-left">
+          <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">About Me</span>
+          <h2 class="font-editorial text-4xl sm:text-5xl font-bold text-ink mt-1 mb-5">
+            Hello, I'm Ang Xin Yu
+          </h2>
+          <div class="space-y-4 text-sm sm:text-base text-[#4a4542] leading-relaxed">
+            <p>
+              I am a Computer Science student specializing in <strong>Interactive Media</strong> at Universiti Teknikal Malaysia Melaka (UTeM).
+            </p>
+            <p>
+              I love bringing ideas to life through interactive technology and visual media. My journey blends software fundamentals with creative design—from designing interfaces in Figma and building front-end interactions, to crafting compelling stories through 3D scenes and video editing.
+            </p>
+          </div>
+
+          <div class="my-8 border-t border-ink/10"></div>
+
+          <h3 class="font-editorial text-2xl font-bold text-burgundy mb-4">Quick Facts</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            <div class="bg-white p-4 rounded-2xl border border-ink/8 shadow-sm">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45 block">Location</span>
+              <span class="font-semibold text-sm text-ink mt-0.5 block">Johor, Malaysia</span>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-ink/8 shadow-sm">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45 block">Education</span>
+              <span class="font-semibold text-sm text-ink mt-0.5 block">Bachelor in Computer Science (Interactive Media)</span>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-ink/8 shadow-sm">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45 block">Status</span>
+              <span class="font-semibold text-sm text-ink mt-0.5 block">Student</span>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-ink/8 shadow-sm">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45 block">Availability</span>
+              <span class="font-semibold text-sm text-ink mt-0.5 block">Open to learning opportunities</span>
+            </div>
+          </div>
+
+          <a
+            href="#resume"
+            onclick="showToast('Resume download started!', 'Plug in Ang_Xin_Yu_Resume.pdf when deploying to GitHub Pages.'); return false;"
+            class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-burgundy text-white font-semibold text-sm hover:bg-[#4a1c3a] transition-all shadow-md active:scale-95"
+          >
+            Download Resume ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- 2x2 Pastel Hobbies Grid -->
+      <div class="mt-20">
+        <div class="text-center mb-10">
+          <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Outside the screen</span>
+          <h3 class="font-editorial text-3xl sm:text-4xl font-bold text-ink mt-1">My Hobbies</h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+          <button onclick="openHobbyModal('video')" class="text-left bg-[#fce4e6] hover:bg-[#f9d5d9] transition-colors p-6 rounded-3xl border border-ink/8 shadow-sm flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl shrink-0 shadow-sm">🎬</div>
+            <div>
+              <h4 class="font-editorial text-xl font-bold text-ink">Video Editing</h4>
+              <p class="text-sm text-[#4a4542] mt-1">Weaving everyday moments into rhythmic, cinematic stories with crisp cuts and color grading.</p>
+              <span class="inline-block mt-3 text-xs font-semibold text-burgundy underline">View Details →</span>
+            </div>
+          </button>
+
+          <button onclick="openHobbyModal('basketball')" class="text-left bg-[#fdebd7] hover:bg-[#fae0c2] transition-colors p-6 rounded-3xl border border-ink/8 shadow-sm flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl shrink-0 shadow-sm">🏀</div>
+            <div>
+              <h4 class="font-editorial text-xl font-bold text-ink">Basketball</h4>
+              <p class="text-sm text-[#4a4542] mt-1">Fast-paced teamwork and competitive energy that keeps both focus and stamina sharp.</p>
+              <span class="inline-block mt-3 text-xs font-semibold text-burgundy underline">View Details →</span>
+            </div>
+          </button>
+
+          <button onclick="openHobbyModal('photography')" class="text-left bg-[#e6f0da] hover:bg-[#dbe8ca] transition-colors p-6 rounded-3xl border border-ink/8 shadow-sm flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl shrink-0 shadow-sm">📷</div>
+            <div>
+              <h4 class="font-editorial text-xl font-bold text-ink">Photography</h4>
+              <p class="text-sm text-[#4a4542] mt-1">Chasing natural light, quiet geometry, and authentic street frames around town.</p>
+              <span class="inline-block mt-3 text-xs font-semibold text-burgundy underline">View Details →</span>
+            </div>
+          </button>
+
+          <button onclick="openHobbyModal('cafe')" class="text-left bg-[#dff2e8] hover:bg-[#cde9db] transition-colors p-6 rounded-3xl border border-ink/8 shadow-sm flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl shrink-0 shadow-sm">🍵</div>
+            <div>
+              <h4 class="font-editorial text-xl font-bold text-ink">Cafe Hopping</h4>
+              <p class="text-sm text-[#4a4542] mt-1">Discovering cozy minimalist interiors with a good iced matcha or smooth latte.</p>
+              <span class="inline-block mt-3 text-xs font-semibold text-burgundy underline">View Details →</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 3. EDUCATION & EXPERIENCE PAGE (ONLY Education & Experience) -->
+    <!-- ============================================================ -->
+    <section id="page-education" class="page-view hidden max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors mb-8 shadow-sm">
+        ← Back to Home
+      </button>
+
+      <!-- Section 1: Education -->
+      <div class="mb-14">
+        <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Academic Path</span>
+        <h2 class="font-editorial text-4xl sm:text-5xl font-bold text-ink mt-1 mb-8">Education</h2>
+
+        <div class="space-y-6 border-l-2 border-burgundy/25 pl-6">
+          <div class="relative bg-white p-6 sm:p-8 rounded-3xl border border-ink/8 shadow-sm">
+            <span class="w-3.5 h-3.5 rounded-full bg-burgundy absolute -left-[33px] top-8 ring-4 ring-paper"></span>
+            <span class="text-xs font-semibold text-burgundy tracking-wider uppercase">2024 — Present</span>
+            <h3 class="font-editorial text-2xl font-bold text-ink mt-1">UTeM</h3>
+            <p class="text-sm font-medium text-[#4a4542] mt-0.5 mb-3">Bachelor in Computer Science (Interactive Media)</p>
+            <ul class="list-disc list-inside text-sm text-[#4a4542] space-y-1.5">
+              <li>Universiti Teknikal Malaysia Melaka</li>
+              <li>Lead Designer for the University Creative Expo</li>
+              <li>Focused on 3D graphics, interactive media, and UI engineering</li>
+            </ul>
+          </div>
+
+          <div class="relative bg-white p-6 sm:p-8 rounded-3xl border border-ink/8 shadow-sm">
+            <span class="w-3.5 h-3.5 rounded-full bg-burgundy/60 absolute -left-[33px] top-8 ring-4 ring-paper"></span>
+            <span class="text-xs font-semibold text-burgundy tracking-wider uppercase">2024 — 2022</span>
+            <h3 class="font-editorial text-2xl font-bold text-ink mt-1">STPM</h3>
+            <p class="text-sm font-medium text-[#4a4542] mt-0.5 mb-3">Biology Class</p>
+            <ul class="list-disc list-inside text-sm text-[#4a4542] space-y-1.5">
+              <li>Built strong foundations in structured research and visual observation</li>
+            </ul>
+          </div>
+
+          <div class="relative bg-white p-6 sm:p-8 rounded-3xl border border-ink/8 shadow-sm">
+            <span class="w-3.5 h-3.5 rounded-full bg-burgundy/40 absolute -left-[33px] top-8 ring-4 ring-paper"></span>
+            <span class="text-xs font-semibold text-burgundy tracking-wider uppercase">2017 — 2021</span>
+            <h3 class="font-editorial text-2xl font-bold text-ink mt-1">SPM</h3>
+            <p class="text-sm font-medium text-[#4a4542] mt-0.5 mb-3">Sijil Pelajaran Malaysia</p>
+            <ul class="list-disc list-inside text-sm text-[#4a4542] space-y-1.5">
+              <li>Completed secondary education with a strong foundation in academics and co-curricular activities</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Experience -->
+      <div>
+        <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Work &amp; Roles</span>
+        <h2 class="font-editorial text-4xl font-bold text-ink mt-1 mb-8">Experience</h2>
+
+        <div class="space-y-5">
+          <div class="bg-white p-6 rounded-3xl border border-ink/8 shadow-sm">
+            <h3 class="font-editorial text-xl font-bold text-ink mb-2">Assistant Teacher</h3>
+            <p class="text-sm text-[#4a4542] leading-relaxed">
+              Assisted teachers with classroom activities, student guidance, and lesson preparation.
+            </p>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-ink/8 shadow-sm">
+            <h3 class="font-editorial text-xl font-bold text-ink mb-2">Event Crew</h3>
+            <p class="text-sm text-[#4a4542] leading-relaxed">
+              Supported on-site event logistics, crowd coordination, and smooth execution of activities.
+            </p>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-ink/8 shadow-sm">
+            <h3 class="font-editorial text-xl font-bold text-ink mb-2">Professional MABA Referee</h3>
+            <p class="text-sm text-[#4a4542] leading-relaxed">
+              Officiated basketball matches under MABA guidelines, ensuring fair play and rule enforcement.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4. PROJECTS PAGE (Filterable Showcase)                       -->
+    <!-- ============================================================ -->
+    <section id="page-projects" class="page-view hidden max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors mb-8 shadow-sm">
+        ← Back to Home
+      </button>
+      <div class="text-center mb-10">
+        <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Selected Works</span>
+        <h2 class="font-editorial text-4xl sm:text-5xl font-bold text-ink mt-1 mb-3">Projects</h2>
+        <p class="text-sm sm:text-base text-[#4a4542] max-w-lg mx-auto mb-7">
+          Click any project card to open detailed previews, tools used, and project links.
+        </p>
+
+        <!-- Filter Buttons -->
+        <div class="flex flex-wrap justify-center gap-2.5" id="project-filters">
+          <button onclick="filterProjects('All', this)" class="proj-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-burgundy text-white shadow-sm transition-all">
+            All
+          </button>
+          <button onclick="filterProjects('Animation', this)" class="proj-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-white text-ink/80 border border-ink/10 hover:border-burgundy transition-all">
+            Animation
+          </button>
+          <button onclick="filterProjects('Video Editing', this)" class="proj-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-white text-ink/80 border border-ink/10 hover:border-burgundy transition-all">
+            Video Editing
+          </button>
+          <button onclick="filterProjects('Desktop Development', this)" class="proj-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-white text-ink/80 border border-ink/10 hover:border-burgundy transition-all">
+            Desktop Development
+          </button>
+          <button onclick="filterProjects('Mobile Development', this)" class="proj-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-white text-ink/80 border border-ink/10 hover:border-burgundy transition-all">
+            Mobile Development
+          </button>
+        </div>
+      </div>
+
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5. WORKSHOP PAGE (Welcome + 5 Alternating Numbered Sections) -->
+    <!-- ============================================================ -->
+    <section id="page-workshop" class="page-view hidden max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors mb-8 shadow-sm">
+        ← Back to Home
+      </button>
+      <!-- Welcome Header -->
+      <div class="text-center max-w-2xl mx-auto mb-16 pb-10 border-b border-ink/10">
+        <span class="inline-block px-4 py-1 rounded-full bg-blush/70 text-burgundy text-xs font-semibold tracking-[0.14em] uppercase mb-3">
+          Workshop 2 Showcase
+        </span>
+        <h2 class="font-editorial text-4xl sm:text-5xl font-bold text-ink mb-4">
+          Satu Tick &amp; Selapis
+        </h2>
+        <p class="text-sm sm:text-base text-[#4a4542] leading-relaxed">
+          Welcome to my Workshop 2 archive. Scroll down to explore the trailer, full short film, merchandise &amp; poster collection, behind-the-scenes moments, and weekly production logbook.
+        </p>
+      </div>
+
+      <!-- 01. Trailer Video -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center py-10 border-b border-ink/15">
+        <div class="rounded-2xl overflow-hidden shadow-lg bg-ink aspect-video relative">
+          <img
+            src="https://placehold.co/800x450/1b1918/f6b8c8?text=SELAPIS+%7C+TRAILER"
+            alt="Selapis Trailer Thumbnail"
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <div class="text-left">
+          <span class="font-editorial text-3xl font-bold text-ink block mb-1">01</span>
+          <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-ink mb-4">
+            Trailer Video
+          </h3>
+          <p class="text-sm text-[#4a4542] mb-1.5">Click this link to view the trailer!</p>
+          <a
+            href="https://www.youtube.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-sm font-medium text-burgundy underline underline-offset-4 hover:opacity-75 break-all"
+          >
+            https://www.youtube.com/watch?v=selapis-trailer
+          </a>
+        </div>
+      </div>
+
+      <!-- 02. Satu Tick Short Film -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center py-10 border-b border-ink/15">
+        <div class="text-left order-2 md:order-1">
+          <span class="font-editorial text-3xl font-bold text-ink block mb-1">02</span>
+          <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-ink mb-4">
+            Satu Tick Short Film
+          </h3>
+          <p class="text-sm text-[#4a4542] mb-1.5">Click this link to view the short film!</p>
+          <a
+            href="https://www.youtube.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-sm font-medium text-burgundy underline underline-offset-4 hover:opacity-75 break-all"
+          >
+            https://www.youtube.com/watch?v=satu-tick-full-film
+          </a>
+        </div>
+        <div class="rounded-2xl overflow-hidden shadow-lg bg-ink aspect-video order-1 md:order-2">
+          <img
+            src="https://placehold.co/800x450/5d2449/ffffff?text=SATU+TICK+%7C+FULL+FILM"
+            alt="Satu Tick Short Film Thumbnail"
+            class="w-full h-full object-cover"
+          />
+        </div>
+      </div>
+
+      <!-- 03. Merchandise & Poster -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center py-10 border-b border-ink/15">
+        <div class="rounded-2xl overflow-hidden shadow-lg bg-ink aspect-video">
+          <img
+            src="https://placehold.co/800x450/1b1918/ffffff?text=MERCHANDISE+%26+POSTER"
+            alt="Merchandise & Poster Preview"
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <div class="text-left">
+          <span class="font-editorial text-3xl font-bold text-ink block mb-1">03</span>
+          <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-ink mb-5">
+            Merchandise &amp; Poster
+          </h3>
+          <button
+            onclick="navigateTo('merchandise')"
+            class="px-7 py-2.5 rounded-md bg-taupe hover:bg-taupe-hover text-white text-sm font-medium transition-colors shadow-sm"
+          >
+            Click here
+          </button>
+        </div>
+      </div>
+
+      <!-- 04. Behind The Scene -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center py-10 border-b border-ink/15">
+        <div class="text-left order-2 md:order-1">
+          <span class="font-editorial text-3xl font-bold text-ink block mb-1">04</span>
+          <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-ink mb-5">
+            Behind The Scene
+          </h3>
+          <button
+            onclick="navigateTo('bts')"
+            class="px-7 py-2.5 rounded-md bg-taupe hover:bg-taupe-hover text-white text-sm font-medium transition-colors shadow-sm"
+          >
+            Click here
+          </button>
+        </div>
+        <div class="rounded-2xl overflow-hidden shadow-lg bg-[#d9d4cb] aspect-video order-1 md:order-2">
+          <img
+            src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&auto=format&fit=crop&q=80"
+            onerror="this.src='https://placehold.co/800x450/dedad2/1b1918?text=BEHIND+THE+SCENE'"
+            alt="Behind The Scene Preview"
+            class="w-full h-full object-cover"
+          />
+        </div>
+      </div>
+
+      <!-- 05. Logbook -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center py-10">
+        <div class="rounded-2xl overflow-hidden shadow-lg bg-[#e6e1d7] aspect-video">
+          <img
+            src="https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&auto=format&fit=crop&q=80"
+            onerror="this.src='https://placehold.co/800x450/e6e1d7/1b1918?text=LOGBOOK'"
+            alt="Logbook Preview"
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <div class="text-left">
+          <span class="font-editorial text-3xl font-bold text-ink block mb-1">05</span>
+          <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-ink mb-5">
+            Logbook
+          </h3>
+          <button
+            onclick="navigateTo('logbook')"
+            class="px-7 py-2.5 rounded-md bg-taupe hover:bg-taupe-hover text-white text-sm font-medium transition-colors shadow-sm"
+          >
+            Click here
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5A. WORKSHOP SUB-PAGE: MERCHANDISE & POSTER                  -->
+    <!-- ============================================================ -->
+    <section id="page-merchandise" class="page-view hidden max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <div class="flex flex-wrap items-center gap-3 mb-8">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors shadow-sm">
+          ← Back to Home
+        </button>
+        <button onclick="navigateTo('workshop')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors shadow-sm">
+          ← Back to Workshop
+        </button>
+      </div>
+
+      <div class="mb-10">
+        <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Workshop 2 · 03</span>
+        <h2 class="font-editorial text-4xl font-bold text-ink mt-1">Merchandise &amp; Poster</h2>
+        <p class="text-sm text-[#4a4542] mt-2 max-w-xl">
+          Official promotional identity designed for Satu Tick &amp; Selapis—spanning apparel, tote bags, stickers, button badges, and key visual posters.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-3xl overflow-hidden border border-ink/8 shadow-sm">
+          <img src="https://placehold.co/600x600/f4f2ee/5d2449?text=T-Shirt+Mockup" alt="Shirt" class="w-full aspect-square object-cover" />
+          <div class="p-5">
+            <h3 class="font-editorial text-xl font-bold text-ink">Shirt</h3>
+            <p class="text-xs text-[#4a4542] mt-1">Oversized cotton crew tee featuring minimalist typography.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-3xl overflow-hidden border border-ink/8 shadow-sm">
+          <img src="https://placehold.co/600x600/e9e4dc/1b1918?text=Tote+Bag" alt="Tote Bag" class="w-full aspect-square object-cover" />
+          <div class="p-5">
+            <h3 class="font-editorial text-xl font-bold text-ink">Tote Bag</h3>
+            <p class="text-xs text-[#4a4542] mt-1">Heavyweight canvas tote with front campaign print.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-3xl overflow-hidden border border-ink/8 shadow-sm">
+          <img src="https://placehold.co/600x600/f6b8c8/5d2449?text=Sticker+Pack" alt="Sticker" class="w-full aspect-square object-cover" />
+          <div class="p-5">
+            <h3 class="font-editorial text-xl font-bold text-ink">Sticker</h3>
+            <p class="text-xs text-[#4a4542] mt-1">Die-cut matte vinyl stickers featuring key film motifs.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-3xl overflow-hidden border border-ink/8 shadow-sm">
+          <img src="https://placehold.co/600x600/dedad2/1b1918?text=Button+Badge" alt="Button Badge" class="w-full aspect-square object-cover" />
+          <div class="p-5">
+            <h3 class="font-editorial text-xl font-bold text-ink">Button Badge</h3>
+            <p class="text-xs text-[#4a4542] mt-1">58mm collectible pin badges in burgundy &amp; cream finishes.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-3xl overflow-hidden border border-ink/8 shadow-sm sm:col-span-2 lg:col-span-2">
+          <img src="https://placehold.co/1200x600/5d2449/ffffff?text=OFFICIAL+FILM+POSTER" alt="Poster" class="w-full aspect-[2/1] object-cover" />
+          <div class="p-5">
+            <h3 class="font-editorial text-xl font-bold text-ink">Official Poster</h3>
+            <p class="text-xs text-[#4a4542] mt-1">A2 theatrical key visual poster designed for exhibition display.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5B. WORKSHOP SUB-PAGE: BEHIND THE SCENE                      -->
+    <!-- ============================================================ -->
+    <section id="page-bts" class="page-view hidden max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <div class="flex flex-wrap items-center gap-3 mb-8">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors shadow-sm">
+          ← Back to Home
+        </button>
+        <button onclick="navigateTo('workshop')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors shadow-sm">
+          ← Back to Workshop
+        </button>
+      </div>
+
+      <div class="mb-10">
+        <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Workshop 2 · 04</span>
+        <h2 class="font-editorial text-4xl font-bold text-ink mt-1">Behind The Scene</h2>
+        <p class="text-sm text-[#4a4542] mt-2 max-w-xl">
+          Snapshots from location scouting, camera rigging, lighting setups, and late-night post-production sessions.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-2 pb-4 rounded-2xl border border-ink/8 shadow-sm">
+          <img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=700&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x450/dedad2/1b1918?text=Camera+Rig'" class="w-full h-52 object-cover rounded-xl" alt="BTS 1" />
+          <p class="mt-3 px-2 text-xs font-semibold text-ink">Day 1 — Outdoor Camera Setup</p>
+        </div>
+        <div class="bg-white p-2 pb-4 rounded-2xl border border-ink/8 shadow-sm">
+          <img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x450/dedad2/1b1918?text=Color+Grading'" class="w-full h-52 object-cover rounded-xl" alt="BTS 2" />
+          <p class="mt-3 px-2 text-xs font-semibold text-ink">Editing &amp; Color Grading Suite</p>
+        </div>
+        <div class="bg-white p-2 pb-4 rounded-2xl border border-ink/8 shadow-sm">
+          <img src="https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=700&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x450/dedad2/1b1918?text=On+Set'" class="w-full h-52 object-cover rounded-xl" alt="BTS 3" />
+          <p class="mt-3 px-2 text-xs font-semibold text-ink">Golden Hour Lighting Check</p>
+        </div>
+        <div class="bg-white p-2 pb-4 rounded-2xl border border-ink/8 shadow-sm">
+          <img src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=700&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x450/dedad2/1b1918?text=Lens+Test'" class="w-full h-52 object-cover rounded-xl" alt="BTS 4" />
+          <p class="mt-3 px-2 text-xs font-semibold text-ink">Lens Framing &amp; Focus Pulls</p>
+        </div>
+        <div class="bg-white p-2 pb-4 rounded-2xl border border-ink/8 shadow-sm">
+          <img src="https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?w=700&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x450/dedad2/1b1918?text=Review'" class="w-full h-52 object-cover rounded-xl" alt="BTS 5" />
+          <p class="mt-3 px-2 text-xs font-semibold text-ink">Screening &amp; Sound Mix Review</p>
+        </div>
+        <div class="bg-white p-2 pb-4 rounded-2xl border border-ink/8 shadow-sm">
+          <img src="https://images.unsplash.com/photo-1536240478700-b869070f9279?w=700&auto=format&fit=crop&q=80" onerror="this.src='https://placehold.co/600x450/dedad2/1b1918?text=Wrap+Day'" class="w-full h-52 object-cover rounded-xl" alt="BTS 6" />
+          <p class="mt-3 px-2 text-xs font-semibold text-ink">Final Wrap &amp; Crew Group Shot</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5C. WORKSHOP SUB-PAGE: LOGBOOK                               -->
+    <!-- ============================================================ -->
+    <section id="page-logbook" class="page-view hidden max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <div class="flex flex-wrap items-center gap-3 mb-8">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors shadow-sm">
+          ← Back to Home
+        </button>
+        <button onclick="navigateTo('workshop')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors shadow-sm">
+          ← Back to Workshop
+        </button>
+      </div>
+
+      <div class="mb-10">
+        <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Workshop 2 · 05</span>
+        <h2 class="font-editorial text-4xl font-bold text-ink mt-1">Logbook</h2>
+        <p class="text-sm text-[#4a4542] mt-2">
+          Weekly progress log documenting milestones from pre-production concepting to final screening.
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-white p-6 rounded-2xl border border-ink/8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold text-burgundy uppercase tracking-wider">Week 01 – 02</span>
+            <h3 class="font-editorial text-xl font-bold text-ink mt-0.5">Concept Pitch &amp; Storyboarding</h3>
+            <p class="text-xs text-[#4a4542] mt-1">Drafted narrative beats, visual moodboards, and initial shot lists for Satu Tick &amp; Selapis.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-[#e6f0da] text-[#2e4d31] text-xs font-semibold self-start sm:self-center">Completed</span>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-ink/8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold text-burgundy uppercase tracking-wider">Week 03 – 04</span>
+            <h3 class="font-editorial text-xl font-bold text-ink mt-0.5">Location Scouting &amp; Equipment Check</h3>
+            <p class="text-xs text-[#4a4542] mt-1">Secured campus locations, tested camera stabilization, and finalized lighting plans.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-[#e6f0da] text-[#2e4d31] text-xs font-semibold self-start sm:self-center">Completed</span>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-ink/8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold text-burgundy uppercase tracking-wider">Week 05 – 07</span>
+            <h3 class="font-editorial text-xl font-bold text-ink mt-0.5">Principal Photography</h3>
+            <p class="text-xs text-[#4a4542] mt-1">Shot primary scenes, dialogue audio, and behind-the-scenes documentation across 3 filming days.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-[#e6f0da] text-[#2e4d31] text-xs font-semibold self-start sm:self-center">Completed</span>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-ink/8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold text-burgundy uppercase tracking-wider">Week 08 – 10</span>
+            <h3 class="font-editorial text-xl font-bold text-ink mt-0.5">Post-Production, Trailer &amp; Merch</h3>
+            <p class="text-xs text-[#4a4542] mt-1">Assembled final cut, graded colors, cut the teaser trailer, and designed poster/merchandise mockups.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-[#e6f0da] text-[#2e4d31] text-xs font-semibold self-start sm:self-center">Completed</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 6. CONTACT PAGE                                              -->
+    <!-- ============================================================ -->
+    <section id="page-contact" class="page-view hidden max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-ink/10 text-xs font-semibold text-ink hover:text-burgundy hover:border-burgundy transition-colors mb-8 shadow-sm">
+        ← Back to Home
+      </button>
+      <div class="text-center mb-10">
+        <span class="text-xs font-semibold tracking-[0.16em] text-burgundy uppercase">Get In Touch</span>
+        <h2 class="font-editorial text-4xl sm:text-5xl font-bold text-ink mt-1 mb-3">Contact Me</h2>
+        <p class="text-sm sm:text-base text-[#4a4542]">
+          Have a project idea, collaboration, or opportunity? Drop a message below!
+        </p>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-ink/10 shadow-xl overflow-hidden">
+        <div class="bg-[#f9eff2] px-6 py-3.5 border-b border-ink/8 flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-[#e88b98]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#f0cb8b]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#9ec8a4]"></span>
+          <span class="ml-3 text-xs font-semibold text-ink/50 tracking-wide">message.form — Ang Xin Yu</span>
+        </div>
+        <form id="contact-form" onsubmit="handleContactSubmit(event)" class="p-6 sm:p-10 space-y-5">
+          <div>
+            <label for="c-name" class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Name *</label>
+            <input id="c-name" type="text" required placeholder="Your Name" class="w-full px-4 py-3 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-burgundy text-sm transition-colors" />
+          </div>
+          <div>
+            <label for="c-email" class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Email *</label>
+            <input id="c-email" type="email" required placeholder="your@email.com" class="w-full px-4 py-3 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-burgundy text-sm transition-colors" />
+          </div>
+          <div>
+            <label for="c-message" class="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-1.5">Message *</label>
+            <textarea id="c-message" rows="4" required placeholder="Tell me about your project or idea..." class="w-full px-4 py-3 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-burgundy text-sm transition-colors resize-none"></textarea>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-full bg-burgundy hover:bg-[#4a1c3a] text-white font-semibold text-sm shadow-md transition-all active:scale-[0.99]">
+            Send Message
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-[rgba(27,25,24,0.08)] bg-[#f7f5f1] mt-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#4a4542]">
+      <div class="font-bold tracking-[0.16em] text-ink">ANG XIN YU</div>
+      <div class="flex items-center gap-5 font-medium">
+        <a href="https://www.instagram.com/felicia_axy" target="_blank" rel="noopener noreferrer" class="hover:text-burgundy transition-colors">Instagram</a>
+        <a href="http://www.youtube.com/@feliciaang1292" target="_blank" rel="noopener noreferrer" class="hover:text-burgundy transition-colors">YouTube</a>
+        <a href="https://www.facebook.com/ang.felica" target="_blank" rel="noopener noreferrer" class="hover:text-burgundy transition-colors">Facebook</a>
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="hover:text-burgundy transition-colors">GitHub</a>
+      </div>
+      <div>© 2026 Ang Xin Yu. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <!-- ==================== PROJECT DETAIL LIGHTBOX MODAL ==================== -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeProjectModal()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-ink/10 p-6 sm:p-8 relative">
+      <button onclick="closeProjectModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-paper hover:bg-blush/50 text-ink flex items-center justify-center font-bold transition-colors" aria-label="Close Modal">
+        ✕
+      </button>
+      <span id="pm-category" class="text-xs font-semibold uppercase tracking-[0.14em] text-burgundy">Category</span>
+      <h3 id="pm-title" class="font-editorial text-2xl sm:text-3xl font-bold text-ink mt-1 mb-4">Project Title</h3>
+      <div class="rounded-2xl overflow-hidden bg-ink aspect-video mb-5">
+        <img id="pm-image" src="" alt="" class="w-full h-full object-cover" />
+      </div>
+      <p id="pm-desc" class="text-sm text-[#4a4542] leading-relaxed mb-5"></p>
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-ink/10">
+        <div id="pm-badges" class="flex flex-wrap gap-2"></div>
+        <a id="pm-link" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-full bg-burgundy text-white text-xs font-semibold hover:bg-[#4a1c3a] transition-colors">
+          Visit Project Link ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HOBBY DETAIL LIGHTBOX MODAL ==================== -->
+  <div id="hobby-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeHobbyModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-ink/10 p-6 sm:p-8 relative">
+      <button onclick="closeHobbyModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-paper hover:bg-blush/50 text-ink flex items-center justify-center font-bold transition-colors" aria-label="Close Modal">
+        ✕
+      </button>
+      <span id="hm-tag" class="inline-block px-3 py-1 rounded-full bg-blush/60 text-burgundy text-xs font-semibold mb-2">Hobby</span>
+      <h3 id="hm-title" class="font-editorial text-2xl font-bold text-ink mb-4">Hobby Title</h3>
+      <div class="rounded-2xl overflow-hidden aspect-video mb-4 bg-paper">
+        <img id="hm-img" src="" alt="" class="w-full h-full object-cover" />
+      </div>
+      <p id="hm-desc" class="text-sm text-[#4a4542] leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- ==================== SUCCESS TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-ink text-paper px-5 py-3.5 rounded-2xl shadow-xl border border-white/10 flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <span class="text-lg">✨</span>
+    <div>
+      <div id="toast-title" class="text-sm font-semibold">Message Sent!</div>
+      <div id="toast-sub" class="text-xs text-paper/75">Thank you, Ang Xin Yu will get back to you soon.</div>
+    </div>
+  </div>
+
+  <!-- ==================== APP LOGIC (SPA + DATA + MODALS) ==================== -->
+  <script>
+    // SPA Navigation
+    window.navigateTo = function (pageId) {
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageId}`);
+      if (target) target.classList.remove('hidden');
+
+      const activeKey = ['merchandise', 'bts', 'logbook'].includes(pageId) ? 'workshop' : pageId;
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === activeKey);
+      });
+
+      const mm = document.getElementById('mobile-menu');
+      if (mm) mm.classList.add('hidden');
+      const dw = document.getElementById('workshop-dropdown-wrapper');
+      if (dw) dw.classList.remove('open');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.toggleMobileMenu = function () {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    };
+
+    window.handleWorkshopNavClick = function (e) {
+      const wrapper = document.getElementById('workshop-dropdown-wrapper');
+      if (window.matchMedia('(hover: none)').matches && !wrapper.classList.contains('open')) {
+        e.preventDefault();
+        wrapper.classList.add('open');
+      } else {
+        window.navigateTo('workshop');
+      }
+    };
+
+    // About Carousel
+    let currentSlide = 0;
+    const totalSlides = 5;
+    window.changeAboutSlide = function (dir) {
+      document.getElementById(`carousel-img-${currentSlide}`).style.opacity = '0';
+      currentSlide = (currentSlide + dir + totalSlides) % totalSlides;
+      document.getElementById(`carousel-img-${currentSlide}`).style.opacity = '1';
+
+      const dots = document.querySelectorAll('#carousel-dots span');
+      dots.forEach((d, idx) => {
+        d.className = idx === currentSlide
+          ? 'w-2.5 h-2.5 rounded-full bg-white shadow'
+          : 'w-2.5 h-2.5 rounded-full bg-white/50';
+      });
+    };
+
+    // Toast helper
+    let toastTimer;
+    window.showToast = function (title, sub) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-sub').textContent = sub;
+      t.classList.remove('translate-y-20', 'opacity-0');
+      t.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.remove('translate-y-0', 'opacity-100');
+        t.classList.add('translate-y-20', 'opacity-0');
+      }, 3200);
+    };
+
+    window.handleContactSubmit = function (e) {
+      e.preventDefault();
+      e.target.reset();
+      window.showToast('Message Sent!', 'Thank you for reaching out to Ang Xin Yu.');
+    };
+
+    // Hobbies Modal Data
+    const hobbyData = {
+      video: {
+        tag: 'Creative Editing',
+        title: 'Video Editing',
+        img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=800&auto=format&fit=crop&q=80',
+        desc: 'Exploring multi-track audio sync, speed ramping, keyframe transitions, and cohesive color grading to bring everyday stories to life.'
+      },
+      basketball: {
+        tag: 'Sports & Energy',
+        title: 'Basketball',
+        img: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800&auto=format&fit=crop&q=80',
+        desc: 'Fast-paced teamwork, quick decision making, and staying active on the court help reset my mind between long coding and design sessions.'
+      },
+      photography: {
+        tag: 'Visual Storytelling',
+        title: 'Photography',
+        img: 'https://images.unsplash.com/photo-1554080353-a576cf803bda?w=800&auto=format&fit=crop&q=80',
+        desc: 'Capturing quiet geometry, warm shadows, and minimal street compositions wherever I travel.'
+      },
+      cafe: {
+        tag: 'Matcha & Lattes',
+        title: 'Cafe Hopping',
+        img: 'https://images.unsplash.com/photo-1507133750040-4a8f57021571?w=800&auto=format&fit=crop&q=80',
+        desc: 'Always on the lookout for cozy, thoughtfully designed cafes with great natural light and an iced matcha latte.'
+      }
+    };
+
+    window.openHobbyModal = function (key) {
+      const d = hobbyData[key];
+      if (!d) return;
+      document.getElementById('hm-tag').textContent = d.tag;
+      document.getElementById('hm-title').textContent = d.title;
+      document.getElementById('hm-img').src = d.img;
+      document.getElementById('hm-desc').textContent = d.desc;
+      const m = document.getElementById('hobby-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+    window.closeHobbyModal = function () {
+      const m = document.getElementById('hobby-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    // Projects Data
+    const projects = [
+      {
+        id: 'chrono',
+        title: 'Chrono-Journey 2D Animation',
+        category: 'Animation',
+        desc: 'Stylized character animation project crafted in Adobe Animate featuring custom rigged skeletal models, vector landscapes, and seamless looping sequences.',
+        image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=700&auto=format&fit=crop&q=80',
+        badges: ['Adobe Animate', 'Vector Art', 'Rigging'],
+        url: 'https://youtu.be/Q4_KnKz_7yI'
+      },
+      {
+        id: 'cosmic',
+        title: 'Cosmic Drift 3D Kinetic Short',
+        category: 'Animation',
+        desc: 'Outer-space kinetic simulation built in Blender showcasing keyframe kinematics, ambient studio lighting, and stylized particle motion.',
+        image: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?w=700&auto=format&fit=crop&q=80',
+        badges: ['Blender', '3D Modeling', 'Lighting'],
+        url: 'https://youtu.be/cphvZoH4fVg'
+      },
+      {
+        id: 'urban',
+        title: 'Urban Echoes Cinematic Cut',
+        category: 'Video Editing',
+        desc: 'High-impact cinematic montage emphasizing rhythmic audio sync, dynamic speed ramps, layered sound design, and multi-tone color grading.',
+        image: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=700&auto=format&fit=crop&q=80',
+        badges: ['Premiere Pro', 'Color Grading', 'Sound Design'],
+        url: 'https://youtu.be/apTdv0Sp5N4'
+      },
+      {
+        id: 'product',
+        title: 'Aesthetic Product Video Edit',
+        category: 'Video Editing',
+        desc: 'Commercial-grade promo video built around crisp close-ups, beat-matched cuts, and refined color correction.',
+        image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700&auto=format&fit=crop&q=80',
+        badges: ['Premiere Pro', 'Promo Edit', 'Motion Cuts'],
+        url: 'https://youtu.be/6LD9siTDPhE'
+      },
+      {
+        id: 'cinepass',
+        title: 'CinePass Reservation Terminal',
+        category: 'Desktop Development',
+        desc: 'Desktop reservation terminal featuring real-time interactive seat selection maps, dynamic checkout flows, and structured ticket logging.',
+        image: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=700&auto=format&fit=crop&q=80',
+        badges: ['C++', 'Qt Framework', 'MariaDB'],
+        url: 'https://github.com'
+      },
+      {
+        id: 'nomadway',
+        title: 'NomadWay Travel Booking App',
+        category: 'Mobile Development',
+        desc: 'Cross-platform travel booking application built with Flutter featuring multi-city search filters, GPS integration, and itinerary notifications.',
+        image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=700&auto=format&fit=crop&q=80',
+        badges: ['Flutter', 'Dart', 'Firebase'],
+        url: 'https://github.com'
+      }
+    ];
+
+    function renderProjects(list) {
+      const grid = document.getElementById('projects-grid');
+      grid.innerHTML = list.map(p => `
+        <article onclick="openProjectModal('${p.id}')" class="bg-white rounded-3xl overflow-hidden border border-ink/8 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer flex flex-col">
+          <div class="relative aspect-video bg-paper overflow-hidden">
+            <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover" />
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-burgundy text-white text-[11px] font-semibold shadow-sm">${p.category}</span>
+          </div>
+          <div class="p-6 flex flex-col flex-grow">
+            <h3 class="font-editorial text-xl font-bold text-ink mb-2">${p.title}</h3>
+            <p class="text-xs text-[#4a4542] leading-relaxed mb-4 line-clamp-3">${p.desc}</p>
+            <div class="mt-auto flex flex-wrap gap-1.5">
+              ${p.badges.map(b => `<span class="px-2.5 py-1 rounded-full bg-paper text-ink/75 text-[11px] font-medium">${b}</span>`).join('')}
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    window.filterProjects = function (cat, btn) {
+      document.querySelectorAll('.proj-filter-btn').forEach(b => {
+        b.className = 'proj-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-white text-ink/80 border border-ink/10 hover:border-burgundy transition-all';
+      });
+      btn.className = 'proj-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-burgundy text-white shadow-sm transition-all';
+      const filtered = cat === 'All' ? projects : projects.filter(p => p.category === cat);
+      renderProjects(filtered);
+    };
+
+    window.openProjectModal = function (id) {
+      const p = projects.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pm-category').textContent = p.category;
+      document.getElementById('pm-title').textContent = p.title;
+      document.getElementById('pm-image').src = p.image;
+      document.getElementById('pm-desc').textContent = p.desc;
+      document.getElementById('pm-badges').innerHTML = p.badges.map(b => `<span class="px-3 py-1 rounded-full bg-paper text-ink/80 text-xs font-medium">${b}</span>`).join('');
+      document.getElementById('pm-link').href = p.url;
+      const m = document.getElementById('project-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+    window.closeProjectModal = function () {
+      const m = document.getElementById('project-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    renderProjects(projects);
+
+    // Scroll-triggered pop-up for polaroid frames around the 3D mascot
+    const heroPolaroids = document.querySelectorAll('.hero-polaroid, .hero-polaroid-mobile');
+    const scrollCue = document.getElementById('scroll-cue');
+    let polaroidsShown = false;
+
+    function updateHeroPolaroids() {
+      const homePage = document.getElementById('page-home');
+      if (!homePage || homePage.classList.contains('hidden')) return;
+
+      const shouldShow = window.scrollY > 40;
+      if (shouldShow && !polaroidsShown) {
+        polaroidsShown = true;
+        heroPolaroids.forEach((card, idx) => {
+          const delay = Number(card.getAttribute('data-delay')) || idx * 100;
+          setTimeout(() => {
+            if (window.scrollY > 25) card.classList.add('visible');
+          }, delay);
+        });
+        if (scrollCue) scrollCue.style.opacity = '0.25';
+      } else if (!shouldShow && polaroidsShown) {
+        polaroidsShown = false;
+        heroPolaroids.forEach(card => card.classList.remove('visible'));
+        if (scrollCue) scrollCue.style.opacity = '1';
+      }
+    }
+
+    window.addEventListener('scroll', updateHeroPolaroids, { passive: true });
+    updateHeroPolaroids();
+  </script>
+
+  <!-- ==================== THREE.JS 3D MASCOT (ES MODULE) ==================== -->
+  <script type="module">
+    import * as THREE from 'https://esm.sh/three@0.169.0';
+
+    const container = document.getElementById('canvas-container');
+    const bubble = document.getElementById('speech-bubble');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      34,
+      (container.clientWidth || 360) / (container.clientHeight || 420),
+      0.1,
+      100
+    );
+    camera.position.set(0, 1.35, 5.9);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth || 360, container.clientHeight || 420);
+    container.appendChild(renderer.domElement);
+
+    // Soft studio lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 1.15));
+    const keyLight = new THREE.DirectionalLight(0xfff4ea, 1.1);
+    keyLight.position.set(3, 5, 4);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xf6d4e0, 0.55);
+    fillLight.position.set(-4, 2, 2);
+    scene.add(fillLight);
+
+    // Shared materials
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf7e1d4, roughness: 0.55 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x3a2b25, roughness: 0.65 });
+    const pinkTopMat = new THREE.MeshStandardMaterial({ color: 0xf2a7ba, roughness: 0.6 });
+    const whiteStrapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    const skirtLaceMat = new THREE.MeshStandardMaterial({ color: 0xe7ecf2, roughness: 0.65 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf5f2ec, roughness: 0.6 });
+    const blushMat = new THREE.MeshStandardMaterial({ color: 0xf39eb2, roughness: 0.8, transparent: true, opacity: 0.7 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e1819, roughness: 0.2 });
+    const eyeHighlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const lipMat = new THREE.MeshStandardMaterial({ color: 0xd96b78, roughness: 0.4 });
+
+    const characterGroup = new THREE.Group();
+    characterGroup.position.set(0.18, -0.35, 0);
+    scene.add(characterGroup);
+
+    // Head
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 2.08;
+    characterGroup.add(headGroup);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 32), skinMat);
+    head.scale.set(1.03, 0.96, 0.96);
+    headGroup.add(head);
+
+    [-0.26, 0.26].forEach(xPos => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 16), eyeMat);
+      eye.position.set(xPos, -0.02, 0.69);
+      eye.scale.set(0.9, 1.15, 0.5);
+      headGroup.add(eye);
+
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), eyeHighlightMat);
+      hl.position.set(xPos + 0.025, 0.02, 0.735);
+      headGroup.add(hl);
+    });
+
+    [-0.4, 0.4].forEach(xPos => {
+      const blush = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 14), blushMat);
+      blush.position.set(xPos, -0.14, 0.64);
+      blush.scale.set(1.2, 0.65, 0.3);
+      headGroup.add(blush);
+    });
+
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), lipMat);
+    mouth.position.set(0, -0.25, 0.68);
+    mouth.scale.set(1.3, 0.55, 0.4);
+    headGroup.add(mouth);
+
+    // Bob Hair & Bangs
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.81, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+    hairCap.position.set(0, 0.05, -0.02);
+    hairCap.rotation.x = -0.12;
+    headGroup.add(hairCap);
+
+    const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.88, 1.18, 24), hairMat);
+    backHair.position.set(0, -0.34, -0.18);
+    backHair.scale.set(1.02, 1, 0.85);
+    headGroup.add(backHair);
+
+    [-0.64, 0.64].forEach(xPos => {
+      const sideLock = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 1.05, 16), hairMat);
+      sideLock.position.set(xPos, -0.28, 0.16);
+      sideLock.rotation.z = xPos < 0 ? -0.1 : 0.1;
+      headGroup.add(sideLock);
+    });
+
+    [-0.42, -0.21, 0, 0.21, 0.42].forEach((xPos, i) => {
+      const bang = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), hairMat);
+      bang.position.set(xPos, 0.34 - Math.abs(i - 2) * 0.04, 0.64);
+      bang.scale.set(0.85, 1.75, 0.45);
+      headGroup.add(bang);
+    });
+
+    // Neck, Pink Off-Shoulder Top & Lace Skirt
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.28, 16), skinMat);
+    neck.position.y = 1.32;
+    characterGroup.add(neck);
+
+    const upperChest = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.24, 20), skinMat);
+    upperChest.position.y = 1.15;
+    characterGroup.add(upperChest);
+
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 8, 16), whiteStrapMat);
+    strap.position.set(0.24, 1.24, 0.02);
+    strap.rotation.y = Math.PI / 2;
+    characterGroup.add(strap);
+
+    const pinkBody = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.43, 0.66, 24), pinkTopMat);
+    pinkBody.position.set(0, 0.78, 0);
+    characterGroup.add(pinkBody);
+
+    const offShoulderFold = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.11, 16, 32), pinkTopMat);
+    offShoulderFold.position.set(0, 1.05, 0.02);
+    offShoulderFold.rotation.x = Math.PI / 2;
+    offShoulderFold.rotation.y = -0.2;
+    characterGroup.add(offShoulderFold);
+
+    const laceSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.56, 0.34, 24), skirtLaceMat);
+    laceSkirt.position.y = 0.38;
+    characterGroup.add(laceSkirt);
+
+    // Arms & Legs
+    const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.62, 16), skinMat);
+    rightArm.position.set(-0.46, 0.82, 0.16);
+    rightArm.rotation.set(-0.45, 0, 0.55);
+    characterGroup.add(rightArm);
+
+    const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.32, 16), pinkTopMat);
+    leftSleeve.position.set(0.48, 0.84, 0.05);
+    leftSleeve.rotation.z = -0.32;
+    characterGroup.add(leftSleeve);
+
+    const leftForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.34, 16), skinMat);
+    leftForearm.position.set(0.55, 0.58, 0.12);
+    leftForearm.rotation.z = -0.15;
+    characterGroup.add(leftForearm);
+
+    [-0.2, 0.2].forEach(xPos => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.58, 16), skinMat);
+      leg.position.set(xPos, 0, 0);
+      characterGroup.add(leg);
+
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), shoeMat);
+      shoe.position.set(xPos, -0.3, 0.08);
+      shoe.scale.set(0.95, 0.62, 1.45);
+      characterGroup.add(shoe);
+    });
+
+    // Cute White Dog Companion with Spinning Propeller Cap
+    const dogGroup = new THREE.Group();
+    dogGroup.position.set(-0.78, 0.92, 0.32);
+    dogGroup.rotation.set(0, 0.32, 0.08);
+    characterGroup.add(dogGroup);
+
+    const dogFurMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, roughness: 0.8 });
+    const dogBlackMat = new THREE.MeshStandardMaterial({ color: 0x1a1818, roughness: 0.35 });
+    const collarRedMat = new THREE.MeshStandardMaterial({ color: 0xd92b3a, roughness: 0.5 });
+    const capYellowMat = new THREE.MeshStandardMaterial({ color: 0xf5c83b, roughness: 0.55 });
+    const capOrangeMat = new THREE.MeshStandardMaterial({ color: 0xf08c2b, roughness: 0.55 });
+
+    const dogHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), dogFurMat);
+    dogHead.scale.set(1.05, 0.95, 0.95);
+    dogHead.position.y = 0.32;
+    dogGroup.add(dogHead);
+
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), dogFurMat);
+    snout.position.set(0, 0.24, 0.26);
+    snout.scale.set(1.1, 0.85, 0.9);
+    dogGroup.add(snout);
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), dogBlackMat);
+    nose.position.set(0, 0.25, 0.4);
+    dogGroup.add(nose);
+
+    [-0.1, 0.1].forEach(xPos => {
+      const dEye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), dogBlackMat);
+      dEye.position.set(xPos, 0.36, 0.28);
+      dEye.scale.set(0.85, 1.4, 0.5);
+      dogGroup.add(dEye);
+    });
+
+    [-0.3, 0.3].forEach(xPos => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), dogFurMat);
+      ear.position.set(xPos, 0.22, -0.02);
+      ear.scale.set(0.65, 1.7, 0.85);
+      dogGroup.add(ear);
+    });
+
+    const dogBody = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 20), dogFurMat);
+    dogBody.position.y = -0.08;
+    dogBody.scale.set(0.95, 1.15, 0.85);
+    dogGroup.add(dogBody);
+
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 10, 24), collarRedMat);
+    collar.position.set(0, 0.1, 0.04);
+    collar.rotation.x = Math.PI / 2;
+    dogGroup.add(collar);
+
+    const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), capYellowMat);
+    capDome.position.set(0, 0.44, 0);
+    dogGroup.add(capDome);
+
+    const capSide = new THREE.Mesh(new THREE.SphereGeometry(0.292, 20, 14, 0, Math.PI, 0, Math.PI * 0.52), capOrangeMat);
+    capSide.position.set(0, 0.44, 0);
+    dogGroup.add(capSide);
+
+    const capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.045, 20, 1, false, -0.9, 1.8), dogBlackMat);
+    capBrim.position.set(0, 0.46, 0.18);
+    dogGroup.add(capBrim);
+
+    const propellerGroup = new THREE.Group();
+    propellerGroup.position.set(0, 0.76, 0);
+    dogGroup.add(propellerGroup);
+    propellerGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.055), collarRedMat));
+    propellerGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), collarRedMat));
+
+    // Interaction
+    let isDragging = false, dragDist = 0, prevX = 0;
+    let targetRotY = -0.15, currentRotY = -0.15;
+    const msgs = [
+      "Hi! I'm Ang Xin Yu ✨",
+      "Drag to rotate me!",
+      "Meet my propeller-cap dog 🐶",
+      "Check out Workshop 2: Selapis 🎬"
+    ];
+    let msgIdx = 0, bubbleTimer;
+
+    function triggerBubble() {
+      bubble.textContent = msgs[msgIdx];
+      msgIdx = (msgIdx + 1) % msgs.length;
+      bubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 2400);
+    }
+    setTimeout(triggerBubble, 900);
+
+    const dom = renderer.domElement;
+    dom.addEventListener('pointerdown', e => { isDragging = true; dragDist = 0; prevX = e.clientX; });
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      dragDist += Math.abs(dx);
+      targetRotY += dx * 0.012;
+      prevX = e.clientX;
+    });
+    window.addEventListener('pointerup', () => {
+      if (isDragging && dragDist < 8) triggerBubble();
+      isDragging = false;
+    });
+
+    window.addEventListener('resize', () => {
+      const w = container.clientWidth, h = container.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      currentRotY += (targetRotY - currentRotY) * 0.08;
+      characterGroup.rotation.y = currentRotY + Math.sin(t * 0.85) * 0.08;
+      characterGroup.position.y = -0.35 + Math.sin(t * 1.8) * 0.06;
+      propellerGroup.rotation.y = t * 5.2;
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
